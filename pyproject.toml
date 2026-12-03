@@ -1,6 +1,6 @@
 [project]
 name = "otel-profiling"
-version = "0.2.0"
+version = "0.2.1"
 description = "Continuous CPU and wall-clock profiler for Python that exports OpenTelemetry (OTLP) profiles linked to traces"
 readme = "README.md"
 authors = [
