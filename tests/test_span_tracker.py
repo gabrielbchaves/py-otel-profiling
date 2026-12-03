@@ -137,6 +137,62 @@ def test_task_factory_chains_existing_factory() -> None:
     assert _TracedCoroutine in created
 
 
+def test_eager_task_factory_stays_recognizable() -> None:
+    """An eager task factory keeps its code, so its task constructor can still be taken from it.
+
+    anyio does this to create tasks that must not start eagerly; when the factory was hidden
+    behind a plain function, its tasks started eagerly and broke its cancel scopes.
+    """
+    tracker = SpanTracker()
+    tracer = _tracer(tracker)
+    steps: list[str] = []
+
+    async def child() -> None:
+        steps.append("child")
+
+    async def main() -> tuple[bool, bool, list[str]]:
+        with tracer.start_as_current_span("install"):
+            pass
+
+        factory = asyncio.get_running_loop().get_task_factory()
+        recognized = getattr(factory, "__code__", None) is asyncio.eager_task_factory.__code__
+        constructor = factory.__closure__[0].cell_contents  # type: ignore[union-attr]
+        task = constructor(child(), loop=asyncio.get_running_loop())
+        steps.append("created")
+        await task
+        return recognized, isinstance(task.get_coro(), _TracedCoroutine), steps
+
+    with asyncio.Runner() as runner:
+        runner.get_loop().set_task_factory(asyncio.eager_task_factory)
+        assert runner.run(main()) == (True, True, ["created", "child"])
+
+
+def test_eager_task_factory_still_starts_tasks_eagerly() -> None:
+    """Tasks created through an eager task factory keep starting eagerly, and are wrapped."""
+    tracker = SpanTracker()
+    tracer = _tracer(tracker)
+    steps: list[str] = []
+
+    async def child() -> None:
+        steps.append("started")
+        await asyncio.sleep(0)
+        steps.append("finished")
+
+    async def main() -> tuple[bool, list[str]]:
+        with tracer.start_as_current_span("install"):
+            pass
+
+        task = asyncio.create_task(child())
+        steps.append("created")
+        wrapped = isinstance(task.get_coro(), _TracedCoroutine)
+        await task
+        return wrapped, steps
+
+    with asyncio.Runner() as runner:
+        runner.get_loop().set_task_factory(asyncio.eager_task_factory)
+        assert runner.run(main()) == (True, ["started", "created", "finished"])
+
+
 def test_exceptions_propagate_through_wrapped_tasks() -> None:
     """Exceptions raised inside wrapped tasks reach the awaiting code."""
     tracker = SpanTracker()

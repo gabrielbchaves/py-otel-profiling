@@ -146,16 +146,40 @@ class SpanTracker:
         previous = loop.get_task_factory()
         tracker = self
 
-        def factory(loop: asyncio.AbstractEventLoop, coro: Any, **kwargs: Any) -> asyncio.Future[Any]:
+        def wrap(coro: Any) -> Any:
             if tracker.enabled and asyncio.iscoroutine(coro) and not isinstance(coro, _TracedCoroutine):
-                coro = _TracedCoroutine(coro, tracker)
+                return _TracedCoroutine(coro, tracker)
 
+            return coro
+
+        # Libraries such as anyio recognize an eager task factory by its code and take the task
+        # constructor from its closure to create tasks that must not start eagerly. Wrapping it in
+        # a plain function hides it from them, so an eager factory is replaced by another one.
+        if (constructor := _eager_task_constructor(previous)) is not None:
+
+            def traced_constructor(coro: Any, **kwargs: Any) -> asyncio.Task[Any]:
+                return constructor(wrap(coro), **kwargs)
+
+            loop.set_task_factory(asyncio.create_eager_task_factory(traced_constructor))
+            return
+
+        def factory(loop: asyncio.AbstractEventLoop, coro: Any, **kwargs: Any) -> asyncio.Future[Any]:
+            coro = wrap(coro)
             if previous is not None:
                 return previous(loop, coro, **kwargs)
 
             return asyncio.Task(coro, loop=loop, **kwargs)
 
         loop.set_task_factory(factory)
+
+
+def _eager_task_constructor(factory: object) -> Callable[..., asyncio.Task[Any]] | None:
+    """Return the task constructor of a factory made by ``asyncio.create_eager_task_factory``."""
+    if getattr(factory, "__code__", None) is not asyncio.eager_task_factory.__code__:
+        return None
+
+    closure = getattr(factory, "__closure__", None)
+    return closure[0].cell_contents if closure else None
 
 
 class _TracedCoroutine(Coroutine[Any, Any, Any]):
