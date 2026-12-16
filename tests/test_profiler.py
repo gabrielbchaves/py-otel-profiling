@@ -28,6 +28,9 @@ def test_dictionary_reserves_zero_entries() -> None:
     assert len(proto.function_table) == 1
     assert len(proto.location_table) == 1
     assert len(proto.stack_table) == 1
+    assert len(proto.link_table) == 1
+    assert len(proto.mapping_table) == 1
+    assert len(proto.attribute_table) == 1
 
 
 def test_dictionary_deduplicates_entries() -> None:
