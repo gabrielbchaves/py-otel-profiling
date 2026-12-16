@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-16
+
 ### Added
 
 - Bundle an agent skill with the package to guide agents using `otel-profiling`.
@@ -35,7 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add continuous in-process CPU profiling with OTLP profile export.
 - Add wall-clock profiles to include time spent waiting on I/O, locks, and other blocking operations.
 
-[Unreleased]: https://github.com/gabrielbchaves/py-otel-profiling/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/gabrielbchaves/py-otel-profiling/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/gabrielbchaves/py-otel-profiling/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/gabrielbchaves/py-otel-profiling/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/gabrielbchaves/py-otel-profiling/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/gabrielbchaves/py-otel-profiling/releases/tag/v0.1.0
