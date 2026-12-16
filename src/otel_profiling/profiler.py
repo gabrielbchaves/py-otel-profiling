@@ -15,6 +15,7 @@ from opentelemetry.proto.collector.profiles.v1development.profiles_service_pb2 i
 from opentelemetry.proto.common.v1.common_pb2 import AnyValue, InstrumentationScope, KeyValue
 from opentelemetry.proto.profiles.v1development.profiles_pb2 import (
     Function,
+    KeyValueAndUnit,
     Line,
     Link,
     Location,
@@ -26,6 +27,7 @@ from opentelemetry.proto.profiles.v1development.profiles_pb2 import (
     Stack,
     ValueType,
 )
+from opentelemetry.proto.profiles.v1development.profiles_pb2 import Mapping as ProfileMapping
 from opentelemetry.proto.resource.v1.resource_pb2 import Resource
 
 from otel_profiling.span_tracker import TRACKER_FILE, SpanLink, SpanTracker
@@ -104,7 +106,11 @@ class _Dictionary:
         return self.links[link]
 
     def to_proto(self) -> ProfilesDictionary:
+        # Every table starts with a zero value, also the ones nothing here refers to: a Collector that
+        # validates the dictionary refuses the whole request when one of them is empty.
         return ProfilesDictionary(
+            mapping_table=[ProfileMapping()],
+            attribute_table=[KeyValueAndUnit()],
             string_table=list(self.strings),
             link_table=self.link_table,
             function_table=self.function_table,
